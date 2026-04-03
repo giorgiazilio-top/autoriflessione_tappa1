@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Autovalutazione del Team</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #f5f4f0;
+    color: #1a1a1a;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+
+  header h1 {
+    font-size: 22px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin-bottom: 6px;
+  }
+
+  header p {
+    font-size: 14px;
+    color: #666;
+  }
+
+  .name-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 1.5rem;
+    background: #fff;
+    border-radius: 12px;
+    border: 0.5px solid #ddd;
+    padding: 12px 16px;
+  }
+
+  .name-row label {
+    font-size: 13px;
+    color: #666;
+    white-space: nowrap;
+  }
+
+  .name-row input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-size: 14px;
+    font-family: inherit;
+    color: #1a1a1a;
+    background: transparent;
+    max-width: 300px;
+  }
+
+  .name-row input::placeholder { color: #bbb; }
+
+  .pool-label {
+    font-size: 13px;
+    color: #666;
+    margin-bottom: 8px;
+  }
+
+  .pool-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px;
+    background: #eeecea;
+    border-radius: 12px;
+    border: 0.5px solid #ddd;
+    min-height: 72px;
+    margin-bottom: 1rem;
+    transition: background 0.15s;
+  }
+
+  .pool-wrap.drag-over { background: #e0deda; }
+
+  .act-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 10px 8px;
+    background: #fff;
+    border: 0.5px solid #ccc;
+    border-radius: 8px;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+    gap: 5px;
+    width: 96px;
+    min-height: 80px;
+    text-align: center;
+    transition: opacity 0.15s, box-shadow 0.15s;
+  }
+
+  .act-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+  .act-card.dragging { opacity: 0.35; }
+  .act-card .emoji { font-size: 30px; line-height: 1; display: block; }
+  .act-card .aname { font-size: 10.5px; color: #666; line-height: 1.3; }
+
+  .lvl-zone {
+    border-radius: 12px;
+    border: 1.5px dashed;
+    padding: 12px 12px 14px;
+    margin-bottom: 10px;
+    min-height: 86px;
+    transition: transform 0.12s;
+  }
+
+  .lvl-zone.drag-over { transform: scale(1.01); }
+
+  .lvl-l1 { background: #eaf3de; border-color: #7ab840; }
+  .lvl-l2 { background: #e6f1fb; border-color: #378add; }
+  .lvl-l3 { background: #faeeda; border-color: #ef9f27; }
+  .lvl-l4 { background: #faece7; border-color: #d85a30; }
+
+  .t-l1 { color: #3b6d11; }
+  .t-l2 { color: #185fa5; }
+  .t-l3 { color: #854f0b; }
+  .t-l4 { color: #993c1d; }
+
+  .bg-l1 { background: #eaf3de; }
+  .bg-l2 { background: #e6f1fb; }
+  .bg-l3 { background: #faeeda; }
+  .bg-l4 { background: #faece7; }
+
+  .lvl-header { display: flex; align-items: flex-start; gap: 8px; }
+  .lvl-num { font-size: 22px; font-weight: 600; line-height: 1; min-width: 26px; }
+  .lvl-label { font-size: 14px; font-weight: 600; margin: 0; }
+  .lvl-desc { font-size: 11.5px; margin: 2px 0 0; opacity: 0.85; }
+  .lvl-cards { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+  }
+
+  button {
+    font-family: inherit;
+    font-size: 13px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 0.5px solid #ccc;
+    background: #fff;
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+
+  button:hover { background: #f0efec; }
+
+  button.primary {
+    background: #1a1a1a;
+    color: #fff;
+    border-color: #1a1a1a;
+    font-size: 14px;
+  }
+
+  button.primary:hover { background: #333; }
+
+  #counter-msg { font-size: 12px; color: #888; }
+
+  .summary-box {
+    background: #fff;
+    border-radius: 12px;
+    border: 0.5px solid #ddd;
+    padding: 1.25rem;
+    margin-top: 1.5rem;
+  }
+
+  .summary-box h2 { font-size: 15px; font-weight: 600; margin-bottom: 1rem; }
+
+  .tag {
+    display: inline-block;
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    margin: 3px;
+  }
+
+  @media print {
+    body { background: #fff; padding: 1rem; }
+    .actions { display: none; }
+    .name-row input { border-bottom: 1px solid #ccc; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>Autovalutazione del team</h1>
+    <p>Trascina ogni carta nel livello che senti più tuo</p>
+  </header>
+
+  <div class="name-row">
+    <label>Il tuo nome:</label>
+    <input type="text" id="nameInput" placeholder="es. Mario Rossi">
+  </div>
+
+  <p class="pool-label">Attività da posizionare</p>
+  <div class="pool-wrap" id="pool"></div>
+
+  <div id="lvl-container"></div>
+
+  <div class="actions">
+    <button class="primary" onclick="doSummary()">Vedi il mio profilo</button>
+    <button onclick="resetAll()">Ricomincia</button>
+    <span id="counter-msg"></span>
+  </div>
+
+  <div id="summary-area"></div>
+
+</div>
+
+<script>
+const ACTS = [
+  { id:'a1', emoji:'🏫', name:'Relazione con i docenti' },
+  { id:'a2', emoji:'👨‍👩‍👧', name:'Relazione con le famiglie' },
+  { id:'a3', emoji:'📊', name:'Monitoraggio quantitativo' },
+  { id:'a4', emoji:'🛠️', name:'Utilizzo strumenti di lavoro' },
+  { id:'a5', emoji:'🌸', name:'CSPP' },
+  { id:'a6', emoji:'🧩', name:'Gestione casi complessi' },
+  { id:'a7', emoji:'🌍', name:'Supervisione di gruppo' },
+  { id:'a8', emoji:'🗣️', name:'Supervisione individuale' },
+  { id:'a9', emoji:'📚', name:'Formazione' },
+];
+
+const LVLS = [
+  { id:'l1', num:1, label:'Mi sento a mio agio', desc:'Mi capita di spiegare ai colleghi, o che i colleghi mi chiedano un confronto' },
+  { id:'l2', num:2, label:'Gestisco autonomamente', desc:'Non mi considero punto di riferimento' },
+  { id:'l3', num:3, label:'Partecipo ma chiedo supporto', desc:"Conosco l'attività ma ci vuole attenzione, posso crescere" },
+  { id:'l4', num:4, label:'Osservo e imparo', desc:'È un territorio nuovo per me' },
+];
+
+const pos = {};
+ACTS.forEach(a => pos[a.id] = null);
+let dragId = null;
+
+function card(act) {
+  const d = document.createElement('div');
+  d.className = 'act-card';
+  d.id = 'card-' + act.id;
+  d.setAttribute('draggable', 'true');
+  d.innerHTML = `<span class="emoji">${act.emoji}</span><span class="aname">${act.name}</span>`;
+  d.addEventListener('dragstart', e => {
+    dragId = act.id;
+    e.dataTransfer.effectAllowed = 'move';
+    setTimeout(() => d.classList.add('dragging'), 0);
+  });
+  d.addEventListener('dragend', () => d.classList.remove('dragging'));
+  d.addEventListener('touchstart', onTS, { passive: false });
+  d.addEventListener('touchmove', onTM, { passive: false });
+  d.addEventListener('touchend', onTE);
+  return d;
+}
+
+function render() {
+  const pool = document.getElementById('pool');
+  pool.innerHTML = '';
+  ACTS.forEach(a => { if (pos[a.id] === null) pool.appendChild(card(a)); });
+  pool.addEventListener('dragover', e => { e.preventDefault(); pool.classList.add('drag-over'); });
+  pool.addEventListener('dragleave', () => pool.classList.remove('drag-over'));
+  pool.addEventListener('drop', e => {
+    e.preventDefault(); pool.classList.remove('drag-over');
+    if (dragId) { pos[dragId] = null; dragId = null; render(); updateCounter(); }
+  });
+
+  const lc = document.getElementById('lvl-container');
+  lc.innerHTML = '';
+  LVLS.forEach(lv => {
+    const zone = document.createElement('div');
+    zone.className = 'lvl-zone lvl-' + lv.id;
+    zone.id = 'zone-' + lv.id;
+    const inside = ACTS.filter(a => pos[a.id] === lv.id);
+    zone.innerHTML = `
+      <div class="lvl-header">
+        <span class="lvl-num t-${lv.id}">${lv.num}</span>
+        <div>
+          <p class="lvl-label t-${lv.id}">${lv.label}</p>
+          <p class="lvl-desc t-${lv.id}">${lv.desc}</p>
+        </div>
+      </div>
+      <div class="lvl-cards" id="cards-${lv.id}"></div>
+    `;
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', e => {
+      e.preventDefault(); zone.classList.remove('drag-over');
+      if (dragId) { pos[dragId] = lv.id; dragId = null; render(); updateCounter(); }
+    });
+    lc.appendChild(zone);
+    const cc = zone.querySelector('#cards-' + lv.id);
+    inside.forEach(a => cc.appendChild(card(a)));
+  });
+}
+
+function updateCounter() {
+  const done = ACTS.filter(a => pos[a.id] !== null).length;
+  const msg = document.getElementById('counter-msg');
+  msg.textContent = done === ACTS.length
+    ? '✓ Tutte le attività posizionate'
+    : `${done} / ${ACTS.length} attività posizionate`;
+}
+
+function resetAll() {
+  ACTS.forEach(a => pos[a.id] = null);
+  document.getElementById('summary-area').innerHTML = '';
+  render(); updateCounter();
+}
+
+function doSummary() {
+  const done = ACTS.filter(a => pos[a.id] !== null).length;
+  if (done < ACTS.length) {
+    document.getElementById('counter-msg').textContent = `⚠ Mancano ancora ${ACTS.length - done} attività`;
+    return;
+  }
+  const name = document.getElementById('nameInput').value.trim() || 'Anonimo';
+
+  let html = `<div class="summary-box"><h2>Profilo di ${name}</h2>`;
+  LVLS.forEach(lv => {
+    const ins = ACTS.filter(a => pos[a.id] === lv.id);
+    if (!ins.length) return;
+    html += `<div style="margin-bottom:12px;">
+      <p style="font-size:12px;font-weight:600;margin:0 0 6px;" class="t-${lv.id}">${lv.num}. ${lv.label}</p>
+      <div>${ins.map(a => `<span class="tag bg-${lv.id} t-${lv.id}">${a.emoji} ${a.name}</span>`).join('')}</div>
+    </div>`;
+  });
+  html += `<div style="margin-top:1.25rem;padding-top:1rem;border-top:0.5px solid #eee;">
+    <p style="font-size:12px;color:#888;margin-bottom:10px;">Scegli come inviare i risultati a top@ciai.it:</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+      <button onclick="sendEmail('gmail')"   style="flex:1;min-width:130px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;padding:9px 12px;">
+        <svg width="16" height="16" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 24.5L5 11h38z"/><path fill="#34A853" d="M43 11v26l-9-9V20z"/><path fill="#4285F4" d="M5 11v26l9-9V20z"/><path fill="#FBBC05" d="M14 28l10 9 10-9-10-8z"/></svg>
+        Gmail
+      </button>
+      <button onclick="sendEmail('outlook')" style="flex:1;min-width:130px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;padding:9px 12px;">
+        <svg width="16" height="16" viewBox="0 0 48 48"><rect width="48" height="48" rx="6" fill="#0078D4"/><path fill="#fff" d="M8 14h18v20H8z" opacity=".9"/><path fill="#0078D4" d="M10 16h14v16H10z"/><path fill="#50D9FF" d="M24 14h16v20H24z" opacity=".8"/><path fill="#fff" d="M26 16h12v4H26zm0 6h12v4H26zm0 6h12v4H26z" opacity=".7"/></svg>
+        Outlook
+      </button>
+      <button onclick="sendEmail('yahoo')"   style="flex:1;min-width:130px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;padding:9px 12px;">
+        <svg width="16" height="16" viewBox="0 0 48 48"><rect width="48" height="48" rx="6" fill="#6001D2"/><path fill="#fff" d="M8 12h10l6 12 6-12h10L26 34v10h-8V34z"/></svg>
+        Yahoo
+      </button>
+      <button onclick="sendEmail('mailto')"  style="flex:1;min-width:130px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;padding:9px 12px;">
+        📧 App email
+      </button>
+    </div>
+  </div></div>`;
+
+  document.getElementById('summary-area').innerHTML = html;
+  document.getElementById('summary-area').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function buildEmailParts() {
+  const name = document.getElementById('nameInput').value.trim() || 'Anonimo';
+  const subject = `Autovalutazione di ${name}`;
+  let body = `Autovalutazione di ${name}\n` + '='.repeat(40) + '\n\n';
+  LVLS.forEach(lv => {
+    const ins = ACTS.filter(a => pos[a.id] === lv.id);
+    if (!ins.length) return;
+    body += `${lv.num}. ${lv.label}\n`;
+    ins.forEach(a => body += `   - ${a.name}\n`);
+    body += '\n';
+  });
+  return { subject, body };
+}
+
+function sendEmail(method) {
+  const { subject, body } = buildEmailParts();
+  const to = 'top@ciai.it';
+  const es = encodeURIComponent(subject);
+  const eb = encodeURIComponent(body);
+
+  const urls = {
+    mailto:  `mailto:${to}?subject=${es}&body=${eb}`,
+    gmail:   `https://mail.google.com/mail/?view=cm&to=${to}&su=${es}&body=${eb}`,
+    outlook: `https://outlook.live.com/mail/0/deeplink/compose?to=${to}&subject=${es}&body=${eb}`,
+    yahoo:   `https://compose.mail.yahoo.com/?to=${to}&subject=${es}&body=${eb}`,
+  };
+
+  window.open(urls[method], '_blank');
+}
+
+let tClone = null, tId = null, tOx = 0, tOy = 0;
+function onTS(e) {
+  e.preventDefault();
+  const c = e.currentTarget;
+  tId = c.id.replace('card-', '');
+  const t = e.touches[0], r = c.getBoundingClientRect();
+  tOx = t.clientX - r.left; tOy = t.clientY - r.top;
+  tClone = c.cloneNode(true);
+  Object.assign(tClone.style, {
+    position: 'fixed', width: r.width + 'px',
+    left: (t.clientX - tOx) + 'px', top: (t.clientY - tOy) + 'px',
+    opacity: '0.85', zIndex: '9999', pointerEvents: 'none',
+    background: '#fff', border: '0.5px solid #ccc', borderRadius: '8px',
+    display: 'flex', flexDirection: 'column', alignItems: 'center',
+    justifyContent: 'center', padding: '10px', gap: '5px'
+  });
+  document.body.appendChild(tClone);
+  c.style.opacity = '0.3';
+}
+function onTM(e) {
+  e.preventDefault();
+  if (!tClone) return;
+  const t = e.touches[0];
+  tClone.style.left = (t.clientX - tOx) + 'px';
+  tClone.style.top = (t.clientY - tOy) + 'px';
+}
+function onTE(e) {
+  if (!tClone || !tId) return;
+  const t = e.changedTouches[0];
+  tClone.style.display = 'none';
+  const el = document.elementFromPoint(t.clientX, t.clientY);
+  tClone.style.display = '';
+  let dropped = false;
+  if (el) {
+    const z = el.closest('.lvl-zone');
+    if (z) { pos[tId] = z.id.replace('zone-', ''); dropped = true; }
+    else if (el.closest('#pool')) { pos[tId] = null; dropped = true; }
+  }
+  document.body.removeChild(tClone);
+  tClone = null;
+  const orig = document.getElementById('card-' + tId);
+  if (orig) orig.style.opacity = '1';
+  tId = null;
+  if (dropped) { render(); updateCounter(); }
+}
+
+render();
+updateCounter();
+</script>
+</body>
+</html>
